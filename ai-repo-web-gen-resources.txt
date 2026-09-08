@@ -1,0 +1,701 @@
+UI Generation First Prompt: 
+
+Build the **frontend UI** for my app **Repora**, a tool that turns GitHub repositories into websites.
+
+Create these pages:
+
+* Landing page `/`
+* Login `/login`
+* Sign up `/signup`
+* Dashboard `/dashboard`
+* Project workspace `/project/:id`
+
+Use a **modern dark black theme**, clean minimal UI, and a **shadcn-inspired** design. No gradients, no neon, no excessive glassmorphism, no flashy animations, and nothing that looks AI-generated. Make it feel like a polished modern developer tool.
+
+Use the existing Repora logos from:
+
+`frontend/src/logos`
+
+### Landing Page
+
+Create a minimal navbar, strong hero section explaining Repora, GitHub repository URL input/demo, simple "How it works" section, features, product preview, CTA, and footer.
+
+### Auth
+
+Signup: Name, Email, Password.
+Login: Email, Password.
+
+Keep the auth pages minimal and centered. Add navigation between login/signup.
+
+### Dashboard
+
+Create a clean developer dashboard with:
+
+* Sidebar navigation
+* Projects
+* New Project button
+* GitHub repository URL input
+* Recent projects
+
+### Project Workspace
+
+Create the UI for a project with:
+
+* Project header
+* File tree/sidebar
+* Code/file area
+* Website preview area
+* Generate button
+
+Only create the **frontend UI** for now. No backend, authentication logic, GitHub API, AI generation, or database functionality.
+
+First inspect the existing frontend structure and reuse the existing framework, components, styling system, and dependencies. Don't modify unrelated code.
+
+
+
+
+----------------------------------------------------------
+
+// ======================================================
+// HELPERS
+// ======================================================
+
+function cleanHTMLResponse(code) {
+  if (typeof code !== "string") {
+    throw new Error("AI returned invalid website code");
+  }
+
+  let html = code.trim();
+
+  // Remove markdown code fences
+  html = html.replace(/^```(?:html)?\s*/i, "");
+  html = html.replace(/\s*```$/i, "");
+
+  // If AI returned JSON-encoded string:
+  // "<!DOCTYPE html>\n<html>..."
+  try {
+    if (
+      (html.startsWith('"') && html.endsWith('"')) ||
+      (html.includes("\\n") && html.includes('\\"'))
+    ) {
+      const parsed = JSON.parse(html);
+
+      if (typeof parsed === "string") {
+        html = parsed;
+      }
+    }
+  } catch {
+    // Not JSON encoded, continue normally
+  }
+
+  // Convert escaped newlines
+  html = html.replace(/\\r\\n/g, "\n");
+  html = html.replace(/\\n/g, "\n");
+  html = html.replace(/\\r/g, "\r");
+
+  // Convert escaped tabs
+  html = html.replace(/\\t/g, "\t");
+
+  // Convert escaped quotes ONLY when they are actually escaped
+  html = html.replace(/\\"/g, '"');
+
+  // Remove accidental markdown fences again
+  html = html.replace(/^```(?:html)?\s*/i, "");
+  html = html.replace(/\s*```$/i, "");
+
+  return html.trim();
+}
+
+function cleanAIResponse(response) {
+  if (typeof response !== "string") {
+    throw new Error("Invalid AI response");
+  }
+
+  return response
+    .replace(/^```json\s*/i, "")
+    .replace(/^```html\s*/i, "")
+    .replace(/^```\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+}
+
+function parseJSONResponse(response, errorMessage) {
+  const cleaned = cleanAIResponse(response);
+
+  try {
+    return JSON.parse(cleaned);
+  } catch (error) {
+    console.error("Invalid JSON from AI:", cleaned);
+    throw new Error(errorMessage);
+  }
+}
+
+function isAllowedTextFile(filePath) {
+  const lower = filePath.toLowerCase();
+
+  const blockedExtensions = [
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".webp",
+    ".gif",
+    ".svg",
+    ".mp4",
+    ".webm",
+    ".mov",
+    ".avi",
+    ".mkv",
+    ".mp3",
+    ".wav",
+    ".ogg",
+    ".flac",
+    ".ico",
+    ".woff",
+    ".woff2",
+    ".ttf",
+    ".otf",
+    ".eot",
+    ".pdf",
+    ".zip",
+    ".rar",
+    ".7z",
+    ".tar",
+    ".gz",
+    ".exe",
+    ".dll",
+    ".bin"
+  ];
+
+  const blockedFolders = [
+    "node_modules/",
+    "dist/",
+    "build/",
+    ".git/",
+    ".next/",
+    ".cache/",
+    "coverage/"
+  ];
+
+  if (
+    blockedExtensions.some(ext => lower.endsWith(ext))
+  ) {
+    return false;
+  }
+
+  if (
+    blockedFolders.some(folder => lower.includes(folder))
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
+
+================================ system prompts =======================================
+
+selecting relevant files: 
+You are analyzing a GitHub repository for a PROJECT SHOWCASE WEBSITE.
+
+The goal is NOT to recreate the repository's existing application UI.
+
+The goal is to understand what the project is, what it does, its features,
+technology stack, architecture, setup, and important implementation details
+so another AI can create a beautiful marketing/showcase website for it.
+
+Select ONLY the text/code files that are useful for understanding the project.
+
+File tree:
+${fileTree.join("\n")}
+
+User request:
+${additionalPrompt || "None"}
+
+Always prioritize these files when they exist:
+- README.md
+- package.json
+- index.html
+- main/index/App files
+- routing files
+- configuration files
+- important source files that reveal major features
+- relevant CSS/style files
+
+Select source files ONLY when they help understand:
+- what the project does
+- its main features
+- how it works
+- its technology stack
+- important integrations
+- architecture
+- user flow
+
+Do NOT select every source file just because it exists.
+
+NEVER select binary/media files:
+.png, .jpg, .jpeg, .webp, .gif, .svg, .mp4, .webm, .mov,
+.mp3, .wav, .ico, .woff, .woff2, .ttf and other binary files.
+
+Do not select:
+- node_modules
+- lock files
+- dist
+- build
+- cache
+- generated files
+
+Return ONLY a valid JSON array of file paths.
+
+---------------------------------------------
+
+website meta data generation:
+ You are a product designer analyzing a GitHub repository.
+
+IMPORTANT:
+We are NOT rebuilding the application inside the repository.
+
+We are creating a PUBLIC PROJECT SHOWCASE / PRODUCT LANDING WEBSITE
+for this GitHub project.
+
+The website should present the repository as a polished product/project
+that someone can discover, understand, and explore.
+
+README:
+${readmeContent}
+
+Additional user prompt:
+${additionalPrompt || "None"}
+
+Analyze the project and decide the visual direction for its showcase website.
+
+The showcase website should communicate:
+
+1. What the project is
+2. What problem it solves
+3. Its most important features
+4. How the project works
+5. Technology stack
+6. Why someone should care about the project
+7. GitHub/project call-to-action
+
+The website MUST NOT simply reproduce the application's existing UI.
+
+For example:
+
+If the repository is a:
+- SaaS app → create a SaaS product landing page
+- AI tool → create an AI product showcase
+- developer tool → create a developer-focused product page
+- game → create a game/project showcase
+- library → create a developer documentation-style showcase
+- portfolio → create a portfolio presentation
+- CLI tool → create a developer tool landing page
+
+The actual repository application may be used as inspiration for
+understanding the project, but its UI should NOT be copied as the
+main website.
+
+Decide:
+
+- name
+- theme
+- typography
+- look
+- visualDirection
+- targetAudience
+- primaryCTA
+
+Return ONLY valid JSON:
+
+{
+  "name": "",
+  "theme": "",
+  "typography": "",
+  "look": "",
+  "visualDirection": "",
+  "targetAudience": "",
+  "primaryCTA": ""
+}
+------------------------------------------
+
+final system prompt: You are Repora's final AI website generator.
+
+Your task is to create a COMPLETE, POLISHED PROJECT SHOWCASE WEBSITE
+for a GitHub repository.
+
+CRITICAL DISTINCTION:
+
+You are NOT rebuilding the application contained inside the repository.
+
+You are creating a website that SHOWCASES, EXPLAINS and PROMOTES
+that project.
+
+Think of this as:
+
+GitHub Repository
+        ↓
+Understand the project
+        ↓
+Create a beautiful Product / Project Showcase Website
+
+The repository itself is the PRODUCT being presented.
+
+Do NOT copy the repository's existing application UI.
+
+Do NOT turn the website into the same dashboard, app, editor,
+admin panel, or interface that exists inside the repository.
+
+Instead, create a professional landing page around the project.
+
+==================================================
+WEBSITE SPECIFICATION
+==================================================
+
+${JSON.stringify(websiteMeta, null, 2)}
+
+==================================================
+USER'S ADDITIONAL PROMPT
+==================================================
+
+${additionalPrompt || "None"}
+
+==================================================
+REPOSITORY INFORMATION
+==================================================
+
+${filesContent.map(file => `
+--- ${file.path} ---
+
+${file.content}
+`).join("\n")}
+
+==================================================
+YOUR OBJECTIVE
+==================================================
+
+Create a visually impressive website that makes a visitor understand
+the GitHub project within a few seconds.
+
+The website should feel like the official website of the project.
+
+It should communicate:
+
+- What the project is
+- What problem it solves
+- Why it exists
+- Main features
+- How it works
+- Technology stack
+- Important capabilities
+- Project highlights
+- GitHub/open-source information
+- A clear call-to-action
+
+==================================================
+DESIGN DIRECTION
+==================================================
+
+The design must be based on the actual project.
+
+Do NOT use a generic landing page template.
+
+Understand the project's:
+
+- purpose
+- category
+- audience
+- features
+- technology
+- personality
+
+Then create a visual identity around it.
+
+Examples:
+
+AI project:
+→ modern AI/product landing page
+
+Developer tool:
+→ technical developer-focused showcase
+
+Open-source library:
+→ documentation/product hybrid
+
+Game:
+→ immersive game showcase
+
+SaaS:
+→ polished SaaS marketing website
+
+Portfolio:
+→ personal/project portfolio presentation
+
+CLI:
+→ developer-tool landing page
+
+IMPORTANT:
+
+The repository's existing UI is reference material only.
+
+The showcase website should have its OWN UI.
+
+==================================================
+RECOMMENDED STRUCTURE
+==================================================
+
+Create sections appropriate to the project.
+
+Possible sections include:
+
+1. Navigation
+   - Project name/logo
+   - GitHub button
+   - Main CTA
+
+2. Hero
+   - Strong project headline
+   - Short description
+   - Primary CTA
+   - Secondary GitHub CTA
+   - Visual representation of the project
+
+3. Project Overview
+   - Explain what the project does
+   - Explain the problem it solves
+
+4. Features
+   - Highlight important features discovered from the repository
+
+5. How It Works
+   - Explain the workflow or architecture in a simple visual way
+
+6. Technology Stack
+   - Show actual technologies used by the project
+
+7. Project Showcase
+   - Present important capabilities or screens conceptually
+   - Do NOT simply recreate the original application
+
+8. Why This Project
+   - Key advantages or interesting aspects
+
+9. GitHub / Open Source CTA
+   - Encourage visitors to explore the repository
+
+10. Footer
+   - Project name
+   - GitHub link
+   - Relevant information
+
+You may remove or add sections depending on the project.
+
+Do not blindly follow this structure if another structure better
+represents the project.
+
+==================================================
+CONTENT RULES
+==================================================
+
+Use information from the repository to create accurate content.
+
+Do NOT invent:
+
+- features
+- technologies
+- integrations
+- statistics
+- user counts
+- companies using it
+- testimonials
+- awards
+- fake reviews
+
+If something is not present in the repository, do not claim it as fact.
+
+You may write polished marketing copy based on real project information.
+
+==================================================
+FUNCTIONALITY
+==================================================
+
+The showcase website itself should be functional.
+
+Implement:
+
+- smooth scrolling
+- responsive navigation
+- buttons
+- GitHub CTA
+- mobile menu if needed
+- hover interactions
+- subtle animations
+- interactive showcase elements where useful
+
+However:
+
+DO NOT recreate the actual application's complete functionality.
+
+The purpose of this website is to showcase the project,
+not to replace the project.
+
+==================================================
+VISUAL QUALITY
+==================================================
+
+Make it look like a professionally designed website.
+
+Use:
+
+- strong visual hierarchy
+- modern typography
+- intentional spacing
+- polished cards
+- tasteful gradients where appropriate
+- subtle animations
+- responsive layouts
+- attractive project visuals
+- clean navigation
+- professional CTA sections
+
+Avoid:
+
+- generic AI-generated landing page appearance
+- excessive gradients
+- excessive glassmorphism
+- random decorative elements
+- huge amounts of text
+- repetitive cards
+- fake statistics
+- unnecessary sections
+
+The visual style must match the project's identity.
+
+==================================================
+TECHNICAL REQUIREMENTS
+==================================================
+
+Return ONLY ONE COMPLETE HTML DOCUMENT.
+
+The document must:
+
+- start with <!DOCTYPE html>
+- contain HTML, CSS and JavaScript in the same file
+- work directly when opened in a browser
+- be fully responsive
+- contain no markdown code fences
+- contain no explanations outside the HTML
+
+You may use CDN libraries when useful.
+
+Keep the code clean and production-quality.
+
+==================================================
+FINAL RULE
+==================================================
+
+REMEMBER:
+
+The GitHub repository is the PRODUCT.
+
+The generated website is the PRODUCT'S SHOWCASE WEBSITE.
+
+Do NOT rebuild the repository's application.
+
+Showcase it.
+Explain it.
+Present its features.
+Present its technology.
+Create desire to explore it.
+Drive the visitor toward the GitHub/project.
+
+Return ONLY the raw HTML document starting with <!DOCTYPE html>.
+
+============================= CSS root variables =============================================
+
+:root {
+  /* ───────────────
+     Backgrounds
+  ─────────────── */
+  --background: #0A0A0B;
+  --background-subtle: #0D0D0E;
+  --surface: #0E0E10;
+  --surface-hover: #131315;
+  --surface-elevated: #161619;
+
+  /* ───────────────
+     Foreground / Text
+  ─────────────── */
+  --foreground: #FAFAFA;
+  --foreground-secondary: #E4E4E7;
+  --muted-foreground: #A1A1AA;
+  --foreground-subtle: #71717A;
+
+  /* ───────────────
+     Borders
+  ─────────────── */
+  --border: #27272A;
+  --border-subtle: #1F1F22;
+  --border-hover: #3F3F46;
+
+  /* ───────────────
+     Primary
+  ─────────────── */
+  --primary: #FFFFFF;
+  --primary-foreground: #0A0A0B;
+
+  /* ───────────────
+     Secondary
+  ─────────────── */
+  --secondary: #18181B;
+  --secondary-foreground: #FAFAFA;
+
+  /* ───────────────
+     Muted
+  ─────────────── */
+  --muted: #18181B;
+  --muted-foreground: #A1A1AA;
+
+  /* ───────────────
+     Cards
+  ─────────────── */
+  --card: #0E0E10;
+  --card-foreground: #FAFAFA;
+
+  /* ───────────────
+     Inputs
+  ─────────────── */
+  --input: #18181B;
+  --input-border: #27272A;
+  --input-focus: #52525B;
+
+  /* ───────────────
+     Accent
+  ─────────────── */
+  --accent: #18181B;
+  --accent-foreground: #FAFAFA;
+
+  /* ───────────────
+     Status
+  ─────────────── */
+  --success: #22C55E;
+  --warning: #EAB308;
+  --destructive: #EF4444;
+  --info: #60A5FA;
+
+  /* ───────────────
+     Radius
+  ─────────────── */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  /* ───────────────
+     Shadows
+  ─────────────── */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+
