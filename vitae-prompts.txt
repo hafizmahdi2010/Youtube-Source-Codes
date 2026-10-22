@@ -1,0 +1,25 @@
+================================== prompt 1 ===============================================
+I want to make an ai powered resume builder application which helps users to generate their resumes quickly and easily. we want to build this app in MERN stack Tailwind CSS for styling, GSAP or framer motion for light weight animations. we want modern design and clean and minimal design make app in white theme and use colors properly. we generate resumes in 2 ways to generate with ai or select template in generate with ai user give 1 prompt and give and hit generate and ai will generate the whole resume but in template user can edit template as per their need. use auth properly also add sliding user expiry and refresh token rotation use sessions also and we need proper auth so use access_token and refresh_token concept so first make the complete UI (frontend) of this application in react vite create frontend folder for the frontend and backed folder for the backend you can also use express generator for creating the boilar code of backend
+use jsx insted of tsx
+-----------------------------------------------------------------------------------------
+Prompt 2:
+now create the sign up, login, dashboard pages also
+----------------------------------------------------------------------------------------
+
+Prompt 3:
+but in /login and sign up pages this is showing Preparing your workspace and vite logo so fix this also in dashboard this is showing i thnk is 404 page if noot then also create ir ans slve this problem and mmake needed sahboard ppages also 
+---------------------------------------------------------------------------------------
+Prompt 4:
+so now make the auth working completely first
+
+------------------------------------------------------------------------
+Prompt 5:
+now create the feature for generate the resume with ai we want to use free models of openrouter this is my open router api key: your open router api key
+
+----------------------------------------------------------------------------------------------
+Prompt 6:
+Ok, now i want to create the feature for analyzing resume when user uploads their resume from computer or select the generated resume ai will give the complete report of his or her resume suggestions score improvements etc and when click on improve button then ai will improve the whole resume
+
+------------------------------------------------------------------------------
+Prompt 7:
+now i want to deploy my application so make the changes for depoyment and give me step by step pricesss to deply my app online i want to deply frontend on vercel and backend on render
